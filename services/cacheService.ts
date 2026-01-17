@@ -68,6 +68,12 @@ class CacheService {
 
   // --- Analysis Cache ---
 
+  /**
+   * Saves the analysis result to IndexedDB.
+   * Maintains a history of bass detection results and results per sensitivity.
+   * @param file - The audio file processed.
+   * @param data - The analysis data to save.
+   */
   public async saveAnalysis(file: File, data: AnalysisData): Promise<void> {
     try {
       const db = await this.dbPromise;
@@ -121,6 +127,13 @@ class CacheService {
     }
   }
 
+  /**
+   * Loads analysis data from the cache.
+   * Falls back to legacy keys if the unified storage is empty.
+   * @param file - The audio file to look up.
+   * @param sensitivity - The sensitivity level used for detection.
+   * @returns The analysis data or null if not found.
+   */
   public async loadAnalysis(file: File, sensitivity: number = 50): Promise<AnalysisData | null> {
     try {
       const db = await this.dbPromise;
@@ -162,6 +175,12 @@ class CacheService {
 
   // --- Audio Buffer Cache ---
 
+  /**
+   * Saves the decoded audio buffer to IndexedDB.
+   * This avoids re-decoding the audio file (which is CPU intensive) on subsequent loads.
+   * @param file - The original audio file.
+   * @param data - The decoded audio data (channels and sample rate).
+   */
   public async saveBuffer(file: File, data: CachedAudioBuffer): Promise<void> {
     try {
       const db = await this.dbPromise;
@@ -183,6 +202,11 @@ class CacheService {
     }
   }
 
+  /**
+   * Loads the decoded audio buffer from IndexedDB.
+   * @param file - The audio file to look up.
+   * @returns The cached audio buffer data or null if not found.
+   */
   public async loadBuffer(file: File): Promise<CachedAudioBuffer | null> {
     try {
       const db = await this.dbPromise;

@@ -123,7 +123,11 @@ class AudioService {
 
   // --- Dynamic Settings Updates ---
 
-  public setSourceReferencePitch(hz: number) {
+  /**
+   * Sets the reference pitch of the source audio.
+   * @param hz - The frequency in Hertz (usually around 440Hz).
+   */
+  public setSourceReferencePitch(hz: number): void {
     // Valid range check (e.g., 420Hz - 460Hz)
     if (hz > 400 && hz < 480) {
         this.sourceReferencePitch = hz;
@@ -137,11 +141,19 @@ class AudioService {
     }
   }
 
+  /**
+   * Returns the current source reference pitch.
+   */
   public getSourceReferencePitch(): number {
     return this.sourceReferencePitch;
   }
 
-  public updateVisualizerSettings(fftSize: number, smoothing: number) {
+  /**
+   * Updates the visualizer's FFT size and smoothing constant.
+   * @param fftSize - The size of the FFT window.
+   * @param smoothing - The smoothing time constant (0-1).
+   */
+  public updateVisualizerSettings(fftSize: number, smoothing: number): void {
     if (!this.analyser) return;
     try {
       this.analyser.fftSize = fftSize;
@@ -151,19 +163,31 @@ class AudioService {
     }
   }
 
-  public setSaturationType(type: SaturationType) {
+  /**
+   * Sets the saturation type for the harmonic exciter.
+   * @param type - The type of saturation ('tube', 'tape', 'clean').
+   */
+  public setSaturationType(type: SaturationType): void {
     if (!this.saturator) return;
     this.currentSaturationType = type;
     this.saturator.curve = this.makeSaturationCurve(type, 8192);
   }
 
-  public setEQBypass(bypass: { body: boolean, resonance: boolean, air: boolean }) {
+  /**
+   * Updates the EQ bypass settings.
+   * @param bypass - Object containing boolean flags for each EQ band.
+   */
+  public setEQBypass(bypass: { body: boolean, resonance: boolean, air: boolean }): void {
     this.eqBypass = bypass;
     this.applyTuning(this.currentMode, false);
   }
 
   // --- Helpers ---
   
+  /**
+   * Converts a frequency to a musical note name (e.g., "A4 +5ct").
+   * @param frequency - The frequency in Hertz.
+   */
   public getNoteName(frequency: number): string {
     if (frequency <= 0) return "--";
     const noteStrings = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -236,6 +260,10 @@ class AudioService {
     return this.context?.sampleRate || 44100;
   }
 
+  /**
+   * Loads and decodes an audio file.
+   * @param file - The audio file to load.
+   */
   public async loadFile(file: File): Promise<AudioBuffer> {
     if (!this.context) throw new Error("AudioContext not initialized");
     
@@ -254,7 +282,7 @@ class AudioService {
     return this.audioBuffer;
   }
 
-  public setAudioBuffer(buffer: AudioBuffer) {
+  public setAudioBuffer(buffer: AudioBuffer): void {
     if (!this.context) throw new Error("Context not initialized");
     this.stop();
     this.accumulatedBufferTime = 0;
@@ -283,6 +311,10 @@ class AudioService {
     };
   }
 
+  /**
+   * Detects if the audio buffer contains significant high-frequency content (>20kHz).
+   * Useful to determine if the file is "Hi-Res" capable.
+   */
   public async detectHighFrequencies(): Promise<boolean> {
     if (!this.audioBuffer) return false;
     if (this.audioBuffer.sampleRate < 40000) return false; 
@@ -448,7 +480,11 @@ class AudioService {
     return peakBin * binWidth;
   }
   
-  // Custom Cooley-Tukey FFT implementation
+  /**
+   * Custom Cooley-Tukey FFT implementation.
+   * @param inputReal - The real part of the input signal.
+   * @returns Array of magnitudes.
+   */
   private computeFFT(inputReal: Float32Array): Float32Array {
     const n = inputReal.length;
     const m = Math.log2(n);
@@ -461,8 +497,8 @@ class AudioService {
     let j = 0;
     for (let i = 0; i < n - 1; i++) {
       if (i < j) {
-        const tr = real[j]; real[j] = real[i]; real[i] = tr;
-        const ti = imag[j]; imag[j] = imag[i]; imag[i] = ti;
+        const tempReal = real[j]; real[j] = real[i]; real[i] = tempReal;
+        const tempImag = imag[j]; imag[j] = imag[i]; imag[i] = tempImag;
       }
       let k = n >> 1;
       while (k <= j) {
@@ -485,6 +521,7 @@ class AudioService {
         let wR = 1.0;
         let wI = 0.0;
         for (let j = 0; j < halfLen; j++) {
+          // Butterfly operations
           const tR = wR * real[k + j + halfLen] - wI * imag[k + j + halfLen];
           const tI = wR * imag[k + j + halfLen] + wI * real[k + j + halfLen];
           
@@ -514,7 +551,8 @@ class AudioService {
   }
 
   /**
-   * Analyzes the audio buffer to estimate the reference frequency.
+   * Analyzes the audio buffer to estimate the inherent reference frequency (tuning).
+   * @param sensitivity - Sensitivity of detection (0-100).
    */
   public async detectInherentTuning(sensitivity: number = 50): Promise<number> {
     if (!this.audioBuffer) return 440;
@@ -611,7 +649,7 @@ class AudioService {
     }
   }
 
-  public play(onEnded?: () => void) {
+  public play(onEnded?: () => void): void {
     if (!this.context || !this.audioBuffer) return;
 
     if (this.context.state === 'suspended') {
@@ -644,7 +682,7 @@ class AudioService {
     };
   }
 
-  public pause() {
+  public pause(): void {
     if (!this.source || !this.context) return;
     
     this.updateBufferPosition(); 
@@ -654,7 +692,7 @@ class AudioService {
     this.isPlaying = false;
   }
 
-  public stop() {
+  public stop(): void {
     if (this.source) {
       this.source.stop();
       this.source.disconnect();
@@ -664,7 +702,7 @@ class AudioService {
     this.isPlaying = false;
   }
 
-  public setVolume(value: number) {
+  public setVolume(value: number): void {
     if (this.gainNode) {
       // NOTE: Volume control should modulate the final output, 
       // but we are using gainNode as Makeup Gain.
@@ -674,7 +712,7 @@ class AudioService {
     }
   }
 
-  public setTuningMode(mode: TuningMode) {
+  public setTuningMode(mode: TuningMode): void {
     if (this.isPlaying) {
       this.updateBufferPosition();
     }
@@ -683,7 +721,7 @@ class AudioService {
     this.applyTuning(mode);
   }
 
-  private updateBufferPosition() {
+  private updateBufferPosition(): void {
     if (!this.context || !this.isPlaying) return;
     
     const now = this.context.currentTime;
@@ -696,7 +734,7 @@ class AudioService {
     this.lastTimestamp = now;
   }
 
-  private applyTuning(mode: TuningMode, instant = false) {
+  private applyTuning(mode: TuningMode, instant = false): void {
     if (!this.source || !this.context || !this.bodyFilter || !this.resonanceFilter || !this.airFilter || !this.driveNode) return;
     
     const now = this.context.currentTime;
@@ -759,6 +797,11 @@ class AudioService {
   }
 
   // --- Audiophile Offline Export ---
+  /**
+   * Exports the audio with the current tuning and processing applied.
+   * @param mode - The tuning mode to export.
+   * @returns A Blob containing the WAV file.
+   */
   public async exportAudio(mode: TuningMode): Promise<Blob> {
     if (!this.audioBuffer) throw new Error("No audio loaded");
 

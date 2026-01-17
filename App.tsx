@@ -42,6 +42,9 @@ const App: React.FC = () => {
     bypassAir: false
   });
 
+  /**
+   * Updates global audio settings and applies them to the audio service.
+   */
   const handleSettingsUpdate = (newSettings: AudioSettings) => {
     setAudioSettings(newSettings);
     // Apply changes immediately to Audio Service
@@ -57,6 +60,10 @@ const App: React.FC = () => {
     });
   };
 
+  /**
+   * Handles file selection, loading, and initial analysis.
+   * Checks cache for existing analysis data to speed up the process.
+   */
   const handleFileSelect = async (selectedFile: File) => {
     try {
       setProcessState('decoding');
@@ -172,6 +179,9 @@ const App: React.FC = () => {
     }
   };
 
+  /**
+   * Re-runs the analysis with updated sensitivity settings.
+   */
   const handleReanalyze = async () => {
     if (!audioService.getDuration() || !file) return;
     
@@ -228,6 +238,9 @@ const App: React.FC = () => {
     audioService.setTuningMode(mode);
   };
 
+  /**
+   * Handles the export/download of the processed audio file.
+   */
   const handleDownload = async () => {
     if (!file) return;
     
